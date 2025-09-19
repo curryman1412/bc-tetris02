@@ -1,4 +1,3 @@
-
 (function(global){
   class TetrisEngine {
     constructor({width=12, height=20, blockSize=25} = {}) {
@@ -172,20 +171,39 @@
       document.getElementById('startBtn').addEventListener('click', () => this.startGame());
       document.getElementById('pauseBtn').addEventListener('click', () => this.togglePause());
 
-     
       document.addEventListener('keydown', (e) => {
-        if (e.code === 'KeyP'){ e.preventDefault(); this.togglePause(); return; }
+        if (e.code === 'KeyP') {
+          e.preventDefault();
+          this.togglePause();
+          return;
+        }
         if (!this.gameRunning || this.gamePaused) return;
 
-        switch(e.code){
-          case 'ArrowLeft': e.preventDefault(); this.move(-1,0); this.draw(); break;
-          case 'ArrowRight': e.preventDefault(); this.move(1,0); this.draw(); break;
-          case 'ArrowDown': e.preventDefault(); if(this.move(0,1)) this.draw(); break;
-          case 'ArrowUp': e.preventDefault(); this.rotate(); this.draw(); break;
+        let moved = false;
+        switch (e.code) {
+          case 'ArrowLeft':
+            e.preventDefault();
+            moved = this.move(-1, 0);
+            this.draw();
+            break;
+          case 'ArrowRight':
+            e.preventDefault();
+            moved = this.move(1, 0);
+            this.draw();
+            break;
+          case 'ArrowDown':
+            e.preventDefault();
+            moved = this.move(0, 1);
+            this.draw();
+            break;
+          case 'ArrowUp':
+            e.preventDefault();
+            this.rotate();
+            this.draw();
+            break;
           case 'Space':
             e.preventDefault();
             this.hardDrop();
-          
             this.lockPiece();
             const res = this.clearLinesAndScore();
             if (res.cleared > 0) this.updateDisplay();
@@ -205,10 +223,13 @@
       this.currentPiece = this.getRandomPiece();
       this.nextPiece = this.getRandomPiece();
 
-      document.getElementById('startBtn').disabled = true;
-      const pauseBtn = document.getElementById('pauseBtn');
-      pauseBtn.disabled = false;
-      pauseBtn.textContent = 'Pausoi';
+  const startBtn = document.getElementById('startBtn');
+  startBtn.disabled = true;
+  startBtn.classList.add('disabled');
+  const pauseBtn = document.getElementById('pauseBtn');
+  pauseBtn.disabled = false;
+  pauseBtn.classList.remove('disabled');
+  pauseBtn.textContent = 'Pausoi';
 
       document.getElementById('gameOverlay').classList.remove('active');
       this.updateDisplay();
@@ -216,10 +237,11 @@
     }
 
     togglePause(){
-      if (!this.gameRunning) return;
-      this.gamePaused = !this.gamePaused;
-      document.getElementById('pauseBtn').textContent = this.gamePaused ? 'Jatka' : 'Pausoi';
-      if (!this.gamePaused) this.loopTick();
+  if (!this.gameRunning) return;
+  this.gamePaused = !this.gamePaused;
+  document.getElementById('pauseBtn').textContent = this.gamePaused ? 'Jatka' : 'Pausoi';
+  this.draw(); 
+  if (!this.gamePaused) this.loopTick();
     }
 
     loopTick(){
@@ -238,7 +260,10 @@
       setTimeout(()=>{ if(this.gameRunning && !this.gamePaused) this.loopTick(); }, this.dropSpeedMs());
     }
 
-    dropSpeedMs(){ return Math.max(50, 1000 - (this.level - 1) * 100); }
+    dropSpeedMs(){ 
+      // Faster start: 500ms at level 1, speeds up by 100ms per level, min 50ms
+      return Math.max(50, 500 - (this.level - 1) * 100); 
+    }
 
     spawnNewPiece(){
       this.currentPiece = this.nextPiece;
@@ -255,10 +280,13 @@
         this.highScore = this.score;
         sessionStorage.setItem('tetrisHighScore', String(this.highScore));
       }
-      document.getElementById('startBtn').disabled = false;
-      const pauseBtn = document.getElementById('pauseBtn');
-      pauseBtn.disabled = true;
-      pauseBtn.textContent = 'Pausoi';
+  const startBtn = document.getElementById('startBtn');
+  startBtn.disabled = false;
+  startBtn.classList.remove('disabled');
+  const pauseBtn = document.getElementById('pauseBtn');
+  pauseBtn.disabled = true;
+  pauseBtn.classList.add('disabled');
+  pauseBtn.textContent = 'Pausoi';
 
       document.getElementById('overlayTitle').textContent = 'Game Over!';
       document.getElementById('overlayMessage').innerHTML = `Final Score: ${this.score}<br>Press Start or P to play again`;
@@ -270,7 +298,7 @@
       const ctx = this.ctx;
       ctx.clearRect(0,0,this.canvas.width,this.canvas.height);
 
-      
+      // draw placed blocks
       for(let y=0;y<this.BOARD_HEIGHT;y++){
         for(let x=0;x<this.BOARD_WIDTH;x++){
           const cell = this.board[y][x];
@@ -278,9 +306,23 @@
         }
       }
       
+      // draw current falling piece
       if (this.currentPiece) this.drawPiece(ctx, this.currentPiece);
-     
+
+      // draw next piece
       this.drawNext();
+
+      // ✅ ADD THIS: Overlay when paused
+      if (this.gamePaused) {
+        ctx.fillStyle = "rgba(0,0,0,0.5)";
+        ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+        ctx.fillStyle = "white";
+        ctx.font = "bold 40px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("PAUSED", this.canvas.width / 2, this.canvas.height / 2);
+      }
     }
 
     drawBlock(ctx, x, y, color){
@@ -353,3 +395,5 @@
     module.exports = { TetrisEngine };
   }
 })(typeof window !== 'undefined' ? window : globalThis);
+
+
